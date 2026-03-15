@@ -1,0 +1,13 @@
+{
+  "maxVisible": 4,
+  "defaultDuration": 5000,
+  "defaultPosition": "top-right",
+  "sounds": {
+    "enabled": true,
+    "success": "notification_success",
+    "error": "notification_error",
+    "warning": "notification_warning",
+    "info": "notification_info"
+  },
+  "stacking": true
+}

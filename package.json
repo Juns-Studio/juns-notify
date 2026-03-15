@@ -1,0 +1,13 @@
+{
+  "name": "juns-notify",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "build:web": "cd web && pnpm build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@juns/shared": "workspace:*"
+  }
+}
