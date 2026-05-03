@@ -22,6 +22,23 @@ export interface Notification {
   createdAt: number;
 }
 
+export interface NotifyTypeColors {
+  accent: string;
+  top: string;
+  bottom: string;
+}
+
+export interface NotifyTheme {
+  text: string;
+  textMuted: string;
+  success: NotifyTypeColors;
+  error: NotifyTypeColors;
+  warning: NotifyTypeColors;
+  info: NotifyTypeColors;
+  borderRadius: string;
+  width: string;
+}
+
 export interface NotifyConfig {
   maxVisible: number;
   defaultDuration: number;
@@ -34,4 +51,5 @@ export interface NotifyConfig {
     info: string;
   };
   stacking: boolean;
+  theme: NotifyTheme;
 }

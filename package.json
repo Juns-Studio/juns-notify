@@ -1,13 +1,31 @@
 {
   "name": "juns-notify",
   "version": "1.0.0",
+  "description": "Notification system for FiveM — framework-agnostic, themable, sub-millisecond.",
   "private": true,
+  "license": "MIT",
+  "author": "Juns Studio <juns@junsstudio.net>",
+  "homepage": "https://junsstudio.net",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Juns-Studio/juns-notify.git"
+  },
   "scripts": {
     "build": "node build.js",
     "build:web": "cd web && pnpm build",
-    "typecheck": "tsc --noEmit"
+    "build:all": "pnpm build && pnpm build:web",
+    "typecheck": "tsc --noEmit",
+    "typecheck:web": "cd web && pnpm exec tsc --noEmit",
+    "typecheck:all": "pnpm typecheck && pnpm typecheck:web",
+    "release": "node release.js"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
   },
   "devDependencies": {
-    "@juns/shared": "workspace:*"
+    "@citizenfx/client": "latest",
+    "@citizenfx/server": "latest",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
   }
 }

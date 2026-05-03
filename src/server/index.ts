@@ -1,4 +1,37 @@
-import type { NotifyOptions, NotifyConfig } from '../shared/types';
+import type { NotifyOptions, NotifyConfig, NotifyTheme, NotifyTypeColors } from '../shared/types';
+
+const DEFAULT_THEME: NotifyTheme = {
+  text: '#ffffff',
+  textMuted: 'rgba(255, 255, 255, 0.78)',
+  success: { accent: '#22c55e', top: '#16a34a', bottom: '#14532d' },
+  error:   { accent: '#ef4444', top: '#dc2626', bottom: '#7f1d1d' },
+  warning: { accent: '#f59e0b', top: '#d97706', bottom: '#78350f' },
+  info:    { accent: '#6366f1', top: '#4f46e5', bottom: '#312e81' },
+  borderRadius: '8px',
+  width: '340px',
+};
+
+function mergeTypeColors(raw: Partial<NotifyTypeColors> | undefined, fallback: NotifyTypeColors): NotifyTypeColors {
+  return {
+    accent: raw?.accent ?? fallback.accent,
+    top:    raw?.top    ?? fallback.top,
+    bottom: raw?.bottom ?? fallback.bottom,
+  };
+}
+
+function loadTheme(raw: Record<string, unknown> | undefined): NotifyTheme {
+  const t = (raw ?? {}) as Partial<NotifyTheme>;
+  return {
+    text:         t.text         ?? DEFAULT_THEME.text,
+    textMuted:    t.textMuted    ?? DEFAULT_THEME.textMuted,
+    success:      mergeTypeColors(t.success, DEFAULT_THEME.success),
+    error:        mergeTypeColors(t.error,   DEFAULT_THEME.error),
+    warning:      mergeTypeColors(t.warning, DEFAULT_THEME.warning),
+    info:         mergeTypeColors(t.info,    DEFAULT_THEME.info),
+    borderRadius: t.borderRadius ?? DEFAULT_THEME.borderRadius,
+    width:        t.width        ?? DEFAULT_THEME.width,
+  };
+}
 
 function loadConfig(): NotifyConfig {
   const raw = JSON.parse(
@@ -17,6 +50,7 @@ function loadConfig(): NotifyConfig {
       info: raw.sounds?.info ?? 'notification_info',
     },
     stacking: raw.stacking ?? true,
+    theme: loadTheme(raw.theme),
   };
 }
 

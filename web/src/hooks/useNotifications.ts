@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Notification, NotifyConfig, NotifyPosition } from '../types';
+import { applyTheme } from '../applyTheme';
 
 const DEFAULT_CONFIG: NotifyConfig = {
   maxVisible: 4,
@@ -7,6 +8,16 @@ const DEFAULT_CONFIG: NotifyConfig = {
   defaultPosition: 'top-right',
   sounds: { enabled: true, success: '', error: '', warning: '', info: '' },
   stacking: true,
+  theme: {
+    text: '#ffffff',
+    textMuted: 'rgba(255, 255, 255, 0.78)',
+    success: { accent: '#22c55e', top: '#16a34a', bottom: '#14532d' },
+    error:   { accent: '#ef4444', top: '#dc2626', bottom: '#7f1d1d' },
+    warning: { accent: '#f59e0b', top: '#d97706', bottom: '#78350f' },
+    info:    { accent: '#6366f1', top: '#4f46e5', bottom: '#312e81' },
+    borderRadius: '8px',
+    width: '340px',
+  },
 };
 
 export function useNotifications() {
@@ -86,7 +97,9 @@ export function useNotifications() {
       if (data.action === 'notify' && data.notification) {
         addNotification(data.notification as Notification);
       } else if (data.action === 'setConfig' && data.config) {
-        setConfig(data.config as NotifyConfig);
+        const next = data.config as NotifyConfig;
+        setConfig(next);
+        if (next.theme) applyTheme(next.theme);
       } else if (data.action === 'dismissAll') {
         dismissAll();
       }

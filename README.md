@@ -1,25 +1,49 @@
 # juns-notify
 
-Notification system for FiveM with queue management, stacking, animations, and the Juns dark theme.
+Notification system for FiveM. Framework-agnostic, fully themable via JSON, sub-millisecond resmon.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![FiveM](https://img.shields.io/badge/FiveM-cerulean-orange)](https://fivem.net)
+
+> **Status:** v1.0.0 — production-ready. Free and open-source under the MIT license.
+
+---
+
+## Features
+
+- **4 types** — success, error, warning, info, each with type-specific gradient colors and an accent rail.
+- **6 positions** — `top-right`, `top-left`, `top-center`, `bottom-right`, `bottom-left`, `bottom-center`.
+- **Queue management** — `maxVisible` cap with FIFO overflow.
+- **Stacking** — identical messages collapse into one toast with a count badge instead of duplicating.
+- **Animations** — slide in/out with fade. Direction matches anchor.
+- **Optional progress bar** — countdown bar inside the toast.
+- **Sound effects** — per-type configurable, can disable globally.
+- **Click-to-dismiss** + ESC clears all.
+- **Fully config-driven theming** — colors, gradients, border radius, width all in `config.json`. No NUI rebuild required.
+- **ox_lib compatibility** — server-side `ox_lib:notify` listener catches one common pattern. See [Limitations](#limitations) for the full coverage matrix.
+
+---
 
 ## Installation
 
-1. Place `juns-notify` in your resources folder
-2. Add `ensure juns-notify` to your server.cfg
-3. Copy `config/config.default.json` to `config/config.json` and customize
+1. Download the latest release from [GitHub Releases](https://github.com/Juns-Studio/juns-notify/releases) (the `juns-notify-v{version}.zip`).
+2. Extract into your server's `resources/[juns]/` directory (the bracketed folder is conventional grouping; juns-notify itself loads as `juns-notify`).
+3. Add to your `server.cfg`:
+   ```cfg
+   ensure juns-notify
+   ```
+4. (Optional) Customise — copy `config/config.default.json` to `config/config.json` and edit. The loader prefers `config.json` and falls back to the default, so your overrides survive resource updates.
+5. Restart the server.
 
 ### Dependencies
 
-None required. Works standalone on any framework.
+None. Works on QBCore, QBX, ESX, juns-core, or no framework at all.
 
-### Optional Integration
-
-- **juns-bridge**: When juns-bridge is present, `Bridge.Notify()` automatically uses juns-notify
-- **ox_lib compatibility**: Listens for `ox_lib:notify` events and renders them with Juns styling
+---
 
 ## Configuration
 
-`config/config.default.json`:
+Edit `config/config.json` (copy `config.default.json` first). All keys are optional — anything you omit falls back to the shipped default.
 
 ```json
 {
@@ -29,153 +53,86 @@ None required. Works standalone on any framework.
   "sounds": {
     "enabled": true,
     "success": "notification_success",
-    "error": "notification_error",
+    "error":   "notification_error",
     "warning": "notification_warning",
-    "info": "notification_info"
+    "info":    "notification_info"
   },
-  "stacking": true
+  "stacking": true,
+
+  "theme": {
+    "text":         "#ffffff",
+    "textMuted":    "rgba(255, 255, 255, 0.78)",
+
+    "success": { "accent": "#22c55e", "top": "#16a34a", "bottom": "#14532d" },
+    "error":   { "accent": "#ef4444", "top": "#dc2626", "bottom": "#7f1d1d" },
+    "warning": { "accent": "#f59e0b", "top": "#d97706", "bottom": "#78350f" },
+    "info":    { "accent": "#6366f1", "top": "#4f46e5", "bottom": "#312e81" },
+
+    "borderRadius": "8px",
+    "width":        "340px"
+  }
 }
 ```
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `maxVisible` | number | 4 | Max notifications visible at once. Overflow removes oldest. |
-| `defaultDuration` | number | 5000 | Default display time in ms |
-| `defaultPosition` | string | `"top-right"` | Default position. See positions below. |
-| `sounds.enabled` | boolean | true | Play sound on notification |
-| `stacking` | boolean | true | Stack identical notifications with count badge |
+| Option | Type | Default | Purpose |
+|---|---|---|---|
+| `maxVisible` | number | `4` | Max concurrent toasts per position. |
+| `defaultDuration` | number | `5000` | Display time in ms. |
+| `defaultPosition` | string | `"top-right"` | Anchor when not specified per call. |
+| `sounds.enabled` | boolean | `true` | Global sound toggle. |
+| `stacking` | boolean | `true` | Collapse identical messages. |
+| `theme.text` / `textMuted` | CSS color | white / 78% white | Title and message colors. |
+| `theme.{type}.accent` | CSS color | type-specific | Left rail accent + progress bar. |
+| `theme.{type}.top` / `bottom` | CSS color | type-specific | Vertical gradient stops on the toast. |
+| `theme.borderRadius` | CSS length | `"8px"` | Corner radius. |
+| `theme.width` | CSS length | `"340px"` | Toast width. |
 
-### Positions
+### Restart to apply
 
-`top-right` | `top-left` | `top-center` | `bottom-right` | `bottom-left` | `bottom-center`
+After editing `config/config.json`, run `restart juns-notify` in the server console — the new theme is pushed to all connected clients automatically. No NUI bundle rebuild needed.
 
-## Features
+---
 
-1. **4 types**: success (green), error (red), warning (amber), info (indigo)
-2. **6 positions**: All corners + top/bottom center
-3. **Queue system**: Max visible limit with FIFO overflow
-4. **Stacking**: Identical messages show count badge instead of duplicating
-5. **Animation**: Slide in/out with fade. Direction matches position.
-6. **Progress bar**: Optional countdown bar inside notification
-7. **Dismissable**: Click to dismiss individual. ESC dismisses all.
-8. **Sounds**: Audio cue per type (configurable, can disable)
+## Server API
 
-## Server-Side API
-
-### Exports
-
-#### `Notify`
-
-Send a notification to a specific player.
-
-```typescript
-exports['juns-notify'].Notify(source: number, opts: NotifyOptions): void
-```
-
-```typescript
-exports['juns-notify'].Notify(source, {
-  message: 'Payment received: $500',
-  type: 'success',
-  title: 'Bank',
-  duration: 5000,
-  position: 'top-right',
-  icon: '💰',
-  sound: true,
-  progress: true,
-});
-```
-
-#### `NotifyAll`
-
-Send a notification to all connected players.
-
-```typescript
-exports['juns-notify'].NotifyAll(opts: NotifyOptions): void
-```
-
-```typescript
-exports['juns-notify'].NotifyAll({
-  message: 'Server restart in 5 minutes',
-  type: 'warning',
-  title: 'System',
-  duration: 10000,
-});
-```
-
-### NotifyOptions
-
-```typescript
+```ts
 interface NotifyOptions {
-  message: string;                    // Required. The notification text.
-  type?: 'success' | 'error' | 'warning' | 'info';  // Default: 'info'
-  title?: string;                     // Optional title above message
-  duration?: number;                  // ms. Default: config.defaultDuration (5000)
-  position?: NotifyPosition;         // Default: config.defaultPosition ('top-right')
-  icon?: string;                      // Custom icon (emoji or text). Default: type icon
-  sound?: boolean;                    // Play sound. Default: config.sounds.enabled
-  progress?: boolean;                 // Show countdown progress bar. Default: false
+  message:   string;
+  type?:     'success' | 'error' | 'warning' | 'info';   // default: 'info'
+  title?:    string;
+  duration?: number;       // ms; default: config.defaultDuration
+  position?: NotifyPosition;
+  icon?:     string;       // any text/emoji
+  sound?:    boolean;      // default: config.sounds.enabled
+  progress?: boolean;      // countdown bar; default: false
 }
+
+exports['juns-notify'].Notify(source: number, opts: NotifyOptions): void
+exports['juns-notify'].NotifyAll(opts: NotifyOptions): void
+exports['juns-notify'].GetConfig(): NotifyConfig
 ```
 
-## Client-Side API
+### Examples
 
-### Exports
+```lua
+-- Lua
+exports['juns-notify']:Notify(source, {
+    message  = 'You received $500',
+    type     = 'success',
+    title    = 'Bank',
+    duration = 5000,
+})
 
-#### `Notify`
-
-Show a notification on the local client.
-
-```typescript
-exports['juns-notify'].Notify(opts: NotifyOptions): void
+exports['juns-notify']:NotifyAll({
+    message  = 'Server restart in 5 minutes',
+    type     = 'warning',
+    duration = 10000,
+    position = 'top-center',
+})
 ```
 
-```typescript
-// From client-side code
-exports['juns-notify'].Notify({
-  message: 'Inventory full',
-  type: 'error',
-  duration: 3000,
-});
-```
-
-## Events
-
-### Server Events
-
-| Event | Direction | Payload | Description |
-|-------|-----------|---------|-------------|
-| `juns-notify:show` | Server → Client | `NotifyOptions` | Triggers notification on client |
-| `juns-notify:requestConfig` | Client → Server | — | Client requests config |
-| `juns-notify:config` | Server → Client | `NotifyConfig` | Server sends config to client |
-
-### ox_lib Compatibility
-
-juns-notify listens for `ox_lib:notify` events and converts them to Juns format:
-
-```typescript
-// This ox_lib call will be intercepted and rendered by juns-notify
-TriggerEvent('ox_lib:notify', {
-  description: 'Something happened',
-  type: 'success',
-  duration: 5000,
-});
-```
-
-## Usage Examples
-
-### Basic notification
-
-```typescript
-// Server
-exports['juns-notify'].Notify(source, {
-  message: 'You received $500',
-  type: 'success',
-});
-```
-
-### With title and progress
-
-```typescript
+```ts
+// TypeScript / JavaScript
 exports['juns-notify'].Notify(source, {
   title: 'Fishing',
   message: 'Reeling in...',
@@ -185,69 +142,107 @@ exports['juns-notify'].Notify(source, {
 });
 ```
 
-### Error with custom position
+---
 
-```typescript
-exports['juns-notify'].Notify(source, {
-  message: 'You do not have permission',
-  type: 'error',
-  position: 'top-center',
-  duration: 3000,
-});
+## Client API
+
+```ts
+exports['juns-notify'].Notify(opts: NotifyOptions): void
 ```
 
-### Server-wide announcement
+Skips the server roundtrip — useful for purely local feedback (e.g. inventory-full prompts in client UI).
 
-```typescript
-exports['juns-notify'].NotifyAll({
-  title: 'Event',
-  message: 'Race starting at the airport in 2 minutes!',
-  type: 'warning',
-  duration: 15000,
-  position: 'top-center',
-});
+```lua
+exports['juns-notify']:Notify({
+    message = 'Lockpick broke',
+    type    = 'error',
+    icon    = '🔧',
+})
 ```
 
-### Client-side usage
+---
 
-```typescript
-// client/index.ts
-exports['juns-notify'].Notify({
-  message: 'Lockpick broke!',
-  type: 'error',
-  icon: '🔧',
-});
+## Events
+
+| Event | Direction | Payload | Description |
+|---|---|---|---|
+| `juns-notify:show` | Server → Client | `NotifyOptions` | Internal — fired by server `Notify()`. |
+| `juns-notify:requestConfig` | Client → Server | — | Client requests config on resource start. |
+| `juns-notify:config` | Server → Client | `NotifyConfig` | Server pushes config (including theme) to client. |
+
+---
+
+## Limitations
+
+`lib.notify({...})` and `TriggerClientEvent('ox_lib:notify', src, opts)` are **not fully intercepted** in v1.0.0. The current coverage:
+
+| Caller pattern | Covered? |
+|---|---|
+| `exports['juns-notify']:Notify(...)` | ✅ Direct path. |
+| `onNet('ox_lib:notify')` — server receives client-fired event | ✅ Server-side listener. |
+| `TriggerClientEvent('ox_lib:notify', src, opts)` — server-to-client | ❌ ox_lib's client handler fires, not ours. |
+| `lib.notify({...})` — pure client call | ❌ Each FiveM resource gets its own `lib` table; we can't reach across resources. |
+
+For frameworks that wrap notifications through `exports.<framework>:Notify(...)` (QBX, QBCore via custom adapter), patch that wrapper to call `exports['juns-notify']:Notify(...)` for full coverage. A non-fork strategy for ox_lib is on the v1.1 roadmap.
+
+---
+
+## Building from source
+
+You only need this section if you're modifying juns-notify itself. End users should download a release zip.
+
+### Requirements
+
+- Node.js ≥ 20
+- pnpm ≥ 9 (`npm i -g pnpm`)
+
+### Setup
+
+```bash
+pnpm install
+cd web && pnpm install && cd ..
 ```
 
-## Customization
+### Develop
 
-### CSS Theming
-
-Override CSS custom properties to match your server's style. The NUI uses CSS tokens defined in `web/src/theme/tokens.css`:
-
-```css
-:root {
-  --jn-bg: rgba(17, 17, 27, 0.95);
-  --jn-success: #22c55e;
-  --jn-error: #ef4444;
-  --jn-warning: #f59e0b;
-  --jn-info: #6366f1;
-  --jn-width: 340px;
-  --jn-radius: 8px;
-  --jn-font: 'Inter', system-ui, sans-serif;
-}
+```bash
+pnpm build          # esbuild server + client
+pnpm build:web      # vite build NUI
+pnpm build:all      # both
+pnpm typecheck:all  # tsc --noEmit on both projects
 ```
 
-### Stacking Behavior
+After a build, copy the resource folder into your test server's `resources/[juns]/juns-notify/`.
 
-When `stacking: true`, identical notifications (same message + type) show a count badge instead of creating duplicates. The timer resets on each duplicate.
+### Release a new version
 
-## Troubleshooting
+```bash
+# Bump version in package.json first, then:
+pnpm release
+```
 
-| Issue | Solution |
-|-------|----------|
-| Notifications not appearing | Check `ensure juns-notify` is in server.cfg |
-| No sound | Set `sounds.enabled: true` in config |
-| Too many notifications | Lower `maxVisible` in config |
-| Wrong position | Set `defaultPosition` or pass `position` per notification |
-| ox_lib notifications not caught | Ensure juns-notify starts before scripts using ox_lib |
+Outputs:
+- `release/juns-notify/` — clean folder, no source/build infra
+- `release/juns-notify-v{version}.zip` — ready to attach to a GitHub Release
+
+The script runs a fresh production build, stages only the files FiveM needs, and (on Windows) zips via PowerShell. Use `pnpm release --no-zip` if you'd rather zip manually, or `pnpm release --skip-build` if you only want to re-stage.
+
+---
+
+## Contributing
+
+PRs and issues welcome. Before opening a PR:
+
+- Run `pnpm typecheck:all` and make sure both projects pass.
+- Run `pnpm build:all` and verify the resource still works end-to-end on a test server.
+- Match the existing code style (ESBuild + Vite, React 19, no extra runtime deps).
+
+For larger changes (new features, behavior changes), open an issue first so we can talk through the approach before you spend time coding.
+
+## License
+
+MIT — Copyright (c) 2026 Juns Studio. See [LICENSE](LICENSE).
+
+You may freely use, modify, redistribute, and sell juns-notify as part of your own work, including in commercial server packages. The only obligation is to keep the copyright notice with substantial portions of the source. We'd also appreciate a credit somewhere visible if you use it.
+
+Built and maintained by [Juns Studio](https://junsstudio.net) — [juns@junsstudio.net](mailto:juns@junsstudio.net)

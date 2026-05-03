@@ -70,19 +70,20 @@ html, body, #root {
   width: var(--jn-width);
   padding: var(--jn-padding);
   border-radius: var(--jn-radius);
-  background: var(--jn-bg);
-  border: 1px solid var(--jn-border);
   color: var(--jn-text);
   font-size: var(--jn-font-size);
   pointer-events: auto;
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  backdrop-filter: blur(12px);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  /* Subtle inner stroke for depth — no external shadow to avoid dark-box halo */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.20),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 
   animation: notify-slide-in var(--jn-duration) var(--jn-easing) forwards;
 }
@@ -91,33 +92,25 @@ html, body, #root {
   animation: notify-slide-out var(--jn-duration) var(--jn-easing) forwards;
 }
 
-/* Type-specific borders */
+/* Type variants — vertical gradient + brighter left accent rail */
 .notification--success {
+  background: linear-gradient(180deg, var(--jn-success-top) 0%, var(--jn-success-bot) 100%);
   border-left: 3px solid var(--jn-success);
-  background: var(--jn-success-bg);
-  border-color: var(--jn-success-border);
-  border-left-color: var(--jn-success);
 }
 
 .notification--error {
+  background: linear-gradient(180deg, var(--jn-error-top) 0%, var(--jn-error-bot) 100%);
   border-left: 3px solid var(--jn-error);
-  background: var(--jn-error-bg);
-  border-color: var(--jn-error-border);
-  border-left-color: var(--jn-error);
 }
 
 .notification--warning {
+  background: linear-gradient(180deg, var(--jn-warning-top) 0%, var(--jn-warning-bot) 100%);
   border-left: 3px solid var(--jn-warning);
-  background: var(--jn-warning-bg);
-  border-color: var(--jn-warning-border);
-  border-left-color: var(--jn-warning);
 }
 
 .notification--info {
+  background: linear-gradient(180deg, var(--jn-info-top) 0%, var(--jn-info-bot) 100%);
   border-left: 3px solid var(--jn-info);
-  background: var(--jn-info-bg);
-  border-color: var(--jn-info-border);
-  border-left-color: var(--jn-info);
 }
 
 /* Icon */
@@ -132,10 +125,7 @@ html, body, #root {
   margin-top: 1px;
 }
 
-.notification--success .notification__icon { color: var(--jn-success); }
-.notification--error .notification__icon { color: var(--jn-error); }
-.notification--warning .notification__icon { color: var(--jn-warning); }
-.notification--info .notification__icon { color: var(--jn-info); }
+.notification__icon { color: rgba(255, 255, 255, 0.95); }
 
 /* Content */
 .notification__content {
